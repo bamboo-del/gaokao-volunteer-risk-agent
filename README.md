@@ -16,7 +16,7 @@
 
 完整本地数据库约 1.64GB，超过 GitHub 普通文件限制。请在仓库右侧 **Releases** 下载：
 
-- `高考志愿风险决策智能体-正式交付版-20260623.zip`：包含完整数据库、宿舍数据、Windows 便携 Python 和全部程序。
+- `gaokao-volunteer-risk-agent-full-v1.0.0-windows.zip`：包含完整数据库、宿舍数据、Windows 便携 Python 和全部程序。
 - 对应 `.sha256.txt`：用于校验下载文件完整性。
 - `gaokao-volunteer-risk-agent-source-v1.0.0.zip`：独立源码包，不包含 API Key。
 
@@ -46,4 +46,3 @@ python -m unittest discover -s tests -v
 ## 许可证与署名
 
 本项目是 `ziqihe10-droid/xuefeng-agent` 的衍生改造版本，按原项目要求采用 **GNU AGPL v3** 发布，并保留原作者署名与仓库地址。商业使用请遵守原项目许可证及单独商业授权要求。
-
