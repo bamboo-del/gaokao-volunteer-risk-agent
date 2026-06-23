@@ -1,0 +1,15 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+*.log
+admission_clean.db
+admission_clean.db-wal
+admission_clean.db-shm
+runtime/
+tmp/
+output/
+design-qa*.png
+ui-*.png
+
