@@ -54,4 +54,4 @@ python -m unittest discover -s tests -v
 
 ## 许可证与署名
 
-本项目是 `ziqihe10-droid/xuefeng-agent` 的衍生改造版本，按原项目要求采用 **GNU AGPL v3** 发布，并保留原作者署名与仓库地址。商业使用请遵守原项目许可证及单独商业授权要求。
+本项目是 `ziqihe10-droid/xuefeng-agent` 的衍生改造版本，按原项目要求采用 [GNU AGPL v3](LICENSE) 发布，并保留 [原作者署名与上游许可说明](licenses/UPSTREAM-NOTICE.md)。商业使用请遵守原项目许可证及单独商业授权要求。
