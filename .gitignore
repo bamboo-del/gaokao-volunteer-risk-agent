@@ -13,3 +13,8 @@ output/
 design-qa*.png
 ui-*.png
 
+
+ocr_cache/
+高考数据/
+*.sqlite*
+*.db*

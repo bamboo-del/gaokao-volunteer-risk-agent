@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高考志愿风险决策智能体</title>
+  <link rel="icon" href="/static/app-icon-v2.png">
+  <link rel="apple-touch-icon" href="/static/app-icon-v2.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/lucide.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-block">
+          <div class="brand-icon-frame">
+            <img class="brand-mark" src="/static/app-icon-v2.png" alt="" aria-hidden="true">
+          </div>
+          <div>
+            <div class="title-row">
+              <h1>志愿决策</h1>
+            </div>
+            <p>高考志愿风险决策智能体</p>
+            <small class="brand-subcopy">概率优先 · 政策核验 · 专业趋势 · 来源可查</small>
+          </div>
+        </div>
+        <div class="workspace-heading" aria-label="当前工作台">
+          <span>顾问协作台</span>
+          <small>连续咨询 · 风险核验 · 报告交付</small>
+        </div>
+        <nav class="top-progress" aria-label="志愿规划四步走">
+          <div class="compact-progress-meta">
+            <strong>决策四步走</strong>
+            <span id="profileCompletionText">0%</span>
+          </div>
+          <div class="progress-track" aria-label="档案完成度">
+            <div id="profileCompletionBar"></div>
+          </div>
+          <ol class="planning-steps">
+            <li id="profileStepCard" class="step-card active">
+              <span class="step-index">1</span>
+              <div>
+                <strong>档案建档</strong>
+                <small id="profileStepStatus">继续完善</small>
+              </div>
+            </li>
+            <li id="policyStepCard" class="step-card">
+              <span class="step-index">2</span>
+              <div>
+                <strong>政策核验</strong>
+                <small id="policyStepStatus">未开始</small>
+              </div>
+            </li>
+            <li id="majorStepCard" class="step-card">
+              <span class="step-index">3</span>
+              <div>
+                <strong>专业趋势</strong>
+                <small id="majorStepStatus">未开始</small>
+              </div>
+            </li>
+            <li id="reportStepCard" class="step-card">
+              <span class="step-index">4</span>
+              <div>
+                <strong>方案报告</strong>
+                <small id="reportStepStatus">未开始</small>
+              </div>
+            </li>
+          </ol>
+        </nav>
+        <div class="top-actions">
+          <span class="model-readout"><small>对话模型</small><strong id="headerMainModel">待配置</strong></span>
+          <span class="model-readout"><small>联网模型</small><strong id="headerWebModel">待配置</strong></span>
+          <span id="dbStatus" class="status-pill muted"><i data-lucide="database"></i> 数据库检查中</span>
+          <span id="apiStatus" class="status-pill warning"><i data-lucide="cloud"></i> 模型API待配置</span>
+          <span id="searchStatus" class="status-pill warning"><i data-lucide="search"></i> Tavily待配置</span>
+          <span class="status-pill muted"><i data-lucide="refresh-cw"></i><span id="lastUpdateText">更新 2026-06-19</span></span>
+          <button id="openSettingsBtn" class="ghost-button" type="button"><i data-lucide="settings"></i> API设置</button>
+          <button id="resetSystemBtn" class="ghost-button danger-button" type="button"><i data-lucide="rotate-ccw"></i> 重置系统</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="category-nav" aria-label="功能分类">
+      <div class="sidebar-label">工作区</div>
+      <button class="category-button active" data-category="profile" type="button">
+        <i data-lucide="clipboard-list"></i>
+        <span>档案</span>
+        <small>先补信息</small>
+      </button>
+      <button class="category-button" data-category="prompts" type="button">
+        <i data-lucide="copy"></i>
+        <span>提示词</span>
+        <small>一键复制</small>
+      </button>
+      <button class="category-button" data-category="consult" type="button">
+        <i data-lucide="messages-square"></i>
+        <span>咨询</span>
+        <small>AI 顾问</small>
+      </button>
+      <button class="category-button" data-category="recommend" type="button">
+        <i data-lucide="list-filter"></i>
+        <span>推荐</span>
+        <small>概率排序</small>
+      </button>
+      <button class="category-button" data-category="verify" type="button">
+        <i data-lucide="shield-check"></i>
+        <span>核验</span>
+        <small>来源与依据</small>
+      </button>
+      <button class="category-button" data-category="report" type="button">
+        <i data-lucide="file-check-2"></i>
+        <span>报告</span>
+        <small>家长复核</small>
+      </button>
+      <div class="sidebar-footnote">
+        <span class="sidebar-dot"></span>
+        <span>本地数据已连接</span>
+      </div>
+    </nav>
+
+    <main class="exam-layout" data-section="profile">
+      <aside class="profile-pane tool-panel">
+        <div class="panel-head">
+          <div>
+              <h2>档案输入</h2>
+              <p>给咨询、概率和核验提供基础信息</p>
+          </div>
+          <button id="clearProfileBtn" class="icon-button" type="button" title="清空档案">清空</button>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span class="field-label">省份 <span class="required">*</span></span>
+            <select id="provinceInput">
+              <option value="">请选择</option>
+            </select>
+          </label>
+          <div class="subject-field full-span">
+            <span class="field-label">选科/科类 <span class="required">*</span></span>
+            <input id="subjectsInput" type="hidden">
+            <button id="subjectDropdownBtn" class="subject-select" type="button" aria-expanded="false">
+              <span id="subjectSummary">请选择</span>
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div id="subjectDropdown" class="subject-dropdown" hidden>
+              <div class="subject-section">
+                <strong>常用组合</strong>
+                <div class="subject-grid" aria-label="常用科类">
+                  <button class="subject-preset" type="button" data-subject-preset="物理、化学、生物">物化生</button>
+                  <button class="subject-preset" type="button" data-subject-preset="政治、历史、地理">政史地</button>
+                  <button class="subject-preset" type="button" data-subject-preset="物理、化学、地理">物化地</button>
+                  <button class="subject-preset" type="button" data-subject-preset="物理、化学、政治">物化政</button>
+                  <button class="subject-preset" type="button" data-subject-preset="历史、政治、地理">史政地</button>
+                  <button class="subject-preset" type="button" data-subject-preset="物理、政治、地理">物政地</button>
+                </div>
+              </div>
+              <div class="subject-section">
+                <strong>六选三</strong>
+                <div class="subject-grid" aria-label="选考科目">
+                  <button class="subject-chip" type="button" data-subject="物理">物理</button>
+                  <button class="subject-chip" type="button" data-subject="化学">化学</button>
+                  <button class="subject-chip" type="button" data-subject="生物">生物</button>
+                  <button class="subject-chip" type="button" data-subject="政治">政治</button>
+                  <button class="subject-chip" type="button" data-subject="历史">历史</button>
+                  <button class="subject-chip" type="button" data-subject="地理">地理</button>
+                </div>
+              </div>
+            </div>
+            <p class="field-hint">从物理、化学、生物、政治、历史、地理中选择 3 科。</p>
+          </div>
+          <label>
+            <span class="field-label">分数</span>
+            <input id="scoreInput" inputmode="numeric" placeholder="如 650">
+            <small class="field-hint field-hint-placeholder" aria-hidden="true">&nbsp;</small>
+          </label>
+          <label>
+            <span class="field-label">全省位次 <span class="required">*</span></span>
+            <input id="rankInput" inputmode="numeric" placeholder="如 10500">
+            <small class="field-hint">如果只填分数，系统会优先用本地最新一分一段表换算保守位次。</small>
+          </label>
+          <label>
+            <span class="field-label">批次 <span class="required">*</span></span>
+            <select id="batchInput">
+              <option value="">请选择</option>
+              <option value="本科批">本科批</option>
+              <option value="提前批">提前批</option>
+              <option value="专科批">专科批</option>
+              <option value="其他">其他／待确认</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">目标专业 <span class="required">*</span></span>
+            <input id="majorInput" placeholder="计算机、电气、临床">
+          </label>
+          <label>
+            <span class="field-label">排斥方向</span>
+            <input id="avoidInput" placeholder="护理、土木、中外合作">
+          </label>
+          <label>
+            <span class="field-label">地域偏好</span>
+            <input id="regionInput" placeholder="江浙沪、武汉、离家近">
+          </label>
+          <label>
+            <span class="field-label">家庭资源</span>
+            <input id="familyInput" placeholder="普通家庭 / 电网 / 医疗">
+          </label>
+          <div class="form-section-title full-span">
+            <strong>路径与风险边界</strong>
+            <span>这些选项会直接影响筛选、调剂风险和报告级别。</span>
+          </div>
+          <label>
+            <span class="field-label">读研倾向 <span class="required">*</span></span>
+            <select id="postgradIntentInput">
+              <option value="">请选择</option>
+              <option value="明确读研">明确读研</option>
+              <option value="可以考虑">可以考虑</option>
+              <option value="就业优先">本科就业优先</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">考公倾向 <span class="required">*</span></span>
+            <select id="civilServiceIntentInput">
+              <option value="">请选择</option>
+              <option value="明确考公考编">明确考公／考编</option>
+              <option value="保留体制内路径">保留体制内路径</option>
+              <option value="不作为主要目标">不作为主要目标</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">专业可接受性／调剂边界 <span class="required">*</span></span>
+            <select id="acceptAdjustmentInput">
+              <option value="">请选择</option>
+              <option value="接受调剂">接受调剂</option>
+              <option value="逐个专业确认">逐个专业确认</option>
+              <option value="不接受调剂">不接受调剂</option>
+            </select>
+          </label>
+          <div class="form-section-title full-span">
+            <strong>预算边界（不询问家庭收入）</strong>
+            <span>系统根据四项可接受度生成保守的预算等级。</span>
+          </div>
+          <label>
+            <span class="field-label">接受民办本科 <span class="required">*</span></span>
+            <select id="acceptPrivateInput">
+              <option value="">请选择</option>
+              <option value="接受">接受</option>
+              <option value="需要比较性价比">需要比较性价比</option>
+              <option value="不接受">不接受</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">接受中外合作 <span class="required">*</span></span>
+            <select id="acceptCooperativeInput">
+              <option value="">请选择</option>
+              <option value="接受">接受</option>
+              <option value="视学费而定">视学费而定</option>
+              <option value="不接受">不接受</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">承担一线城市四年成本 <span class="required">*</span></span>
+            <select id="acceptMetroCostInput">
+              <option value="">请选择</option>
+              <option value="可以承担">可以承担</option>
+              <option value="需要严格控制">需要严格控制</option>
+              <option value="不考虑高成本城市">不考虑高成本城市</option>
+            </select>
+          </label>
+          <label>
+            <span class="field-label">愿意为专业多花钱 <span class="required">*</span></span>
+            <select id="payForMajorInput">
+              <option value="">请选择</option>
+              <option value="愿意">愿意</option>
+              <option value="有明显收益才愿意">有明显收益才愿意</option>
+              <option value="不愿意">不愿意</option>
+            </select>
+          </label>
+          <label class="full-span">
+            <span class="field-label">核心目标</span>
+            <textarea id="goalInput" maxlength="200" placeholder="直接就业优先，兼顾考研，希望在长三角发展，家庭预算普通。"></textarea>
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button id="runAnalysisBtn" class="primary-button" type="button"><i data-lucide="sparkles"></i> 生成综合分析</button>
+          <button id="lookupDataBtn" class="secondary-button" type="button">只查数据</button>
+        </div>
+        <p id="lastSavedStatus" class="save-status">自动保存已开启</p>
+      </aside>
+
+      <section class="main-pane">
+        <section class="prompt-panel tool-panel">
+          <div class="panel-head">
+            <div>
+              <h2>提示词模板</h2>
+              <p>本次内置完整咨询、档案补全、概率推荐、专业趋势、院校核验、家长复核和报告生成 7 组提示词。</p>
+            </div>
+            <p id="promptCopyStatus" class="prompt-copy-status" aria-live="polite">全部已展开</p>
+          </div>
+          <div class="prompt-overview" aria-label="本次提示词内容">
+            <article>
+              <strong>7 组</strong>
+              <span>覆盖完整流程</span>
+            </article>
+            <article>
+              <strong>概率优先</strong>
+              <span>先录取，再参考</span>
+            </article>
+            <article>
+              <strong>来源可查</strong>
+              <span>核验政策与院校</span>
+            </article>
+            <article>
+              <strong>PDF 复核</strong>
+              <span>面向家长整理</span>
+            </article>
+          </div>
+          <div id="promptChipRow" class="prompt-card-grid"></div>
+        </section>
+
+        <div class="status-grid">
+          <article class="metric-card">
+            <span class="metric-label">政策模式</span>
+            <strong id="policyMetric">待识别</strong>
+            <small id="policySub">选择省份后自动更新</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">路径适配评分</span>
+            <strong id="adiMetric">待评估</strong>
+            <small id="adiSub">输入目标专业后评估</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">本地数据</span>
+            <strong id="dataMetric">0</strong>
+            <small>冲稳保候选条目</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">报告状态</span>
+            <strong id="reportMetric">未生成</strong>
+            <small>可打印 PDF 复核</small>
+          </article>
+        </div>
+
+        <section class="recommend-panel tool-panel">
+          <div class="table-toolbar">
+            <div>
+              <h2>冲稳保推荐列表</h2>
+              <p>先按录取概率筛，再用专业趋势做辅助比较。</p>
+            </div>
+            <div class="toolbar-actions">
+              <div class="segmented ranking-segmented" aria-label="排序口径">
+                <button class="segment active" data-ranking="probability" type="button">概率优先</button>
+                <button class="segment" data-ranking="composite" type="button">防滑档优先</button>
+              </div>
+              <div class="segmented" aria-label="推荐分档">
+                <button class="segment active" data-bucket="chong" type="button">冲刺</button>
+                <button class="segment" data-bucket="wen" type="button">匹配</button>
+                <button class="segment" data-bucket="bao" type="button">保底</button>
+                <button class="segment" data-bucket="pending_verification" type="button">待核验</button>
+              </div>
+              <button id="refreshRecommendBtn" class="secondary-button" type="button"><i data-lucide="refresh-cw"></i> 刷新</button>
+            </div>
+          </div>
+          <div id="recommendSyncBar" class="recommend-sync-bar" role="status" aria-live="polite">
+            <div>
+              <strong id="recommendSyncTitle">推荐尚未与咨询同步</strong>
+              <span id="recommendSyncDetail">生成咨询后，这里会固定使用同一份档案、位次、科类和候选池。</span>
+            </div>
+            <button id="syncConsultationBtn" class="secondary-button" type="button">同步咨询结论</button>
+          </div>
+          <p id="rankingHint" class="ranking-hint">当前按录取概率、位次差和滑档风险排序，适合先找稳妥方案。</p>
+          <div class="data-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>院校</th>
+                  <th>专业</th>
+                  <th>概率排名</th>
+                  <th>安全排名</th>
+                  <th>年份</th>
+                  <th>最低分</th>
+                  <th>最低位次</th>
+                  <th>录取概率</th>
+                  <th>我的位次差</th>
+                  <th>滑档/调剂风险</th>
+                  <th>证据完整度/状态</th>
+                  <th>官网/核验</th>
+                </tr>
+              </thead>
+              <tbody id="recommendRows">
+                <tr><td colspan="12" class="empty-cell">先输入省份和位次后查询。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button id="showAllRecommendBtn" class="show-all-button" type="button">查看当前分档全部候选</button>
+        </section>
+
+        <section class="work-surface">
+          <div class="work-tabs" role="tablist" aria-label="工作区">
+            <button class="tab-button active" data-tab="advisor" type="button"><i data-lucide="bot"></i> 核心咨询</button>
+            <button class="tab-button" data-tab="recommend" type="button"><i data-lucide="route"></i> 概率推荐</button>
+            <button class="tab-button" data-tab="report" type="button"><i data-lucide="file-text"></i> 方案报告</button>
+            <button class="tab-button" data-tab="sources" type="button"><i data-lucide="clipboard-check"></i> 数据来源</button>
+          </div>
+
+          <section id="advisorTab" class="tab-panel active">
+            <div class="consult-shell">
+              <aside class="chat-session-panel" aria-label="咨询对话列表">
+                <section class="student-case-summary">
+                  <div class="student-case-head">
+                    <div>
+                      <span>当前学生</span>
+                      <strong id="caseStudentName">未命名档案</strong>
+                    </div>
+                    <button class="case-edit-button" type="button" data-target-category="profile">编辑</button>
+                  </div>
+                  <dl class="student-case-facts">
+                    <div><dt>省份 / 科类</dt><dd id="caseProvinceSubjects">待完善</dd></div>
+                    <div><dt>成绩 / 位次</dt><dd id="caseScoreRank">待完善</dd></div>
+                    <div><dt>专业偏好</dt><dd id="caseMajor">待完善</dd></div>
+                    <div><dt>地域 / 预算</dt><dd id="caseRegionBudget">待完善</dd></div>
+                  </dl>
+                </section>
+                <div class="chat-session-head">
+                  <div>
+                    <strong>对话</strong>
+                    <span>按学生档案分开保存</span>
+                  </div>
+                  <button id="newChatBtn" class="chat-new-button" type="button"><i data-lucide="plus"></i> 新建</button>
+                </div>
+                <div id="chatSessionList" class="chat-session-list"></div>
+              </aside>
+              <div class="chat-session-main">
+                <div class="chat-context-bar" role="status" aria-live="polite">
+                  <div class="chat-context-icon"><i data-lucide="brain-circuit"></i></div>
+                  <div class="chat-context-copy">
+                    <strong id="chatContextStatus">上下文已连接</strong>
+                    <span id="chatContextDetail">当前档案和本对话会一起交给顾问</span>
+                    <div class="context-pills" aria-label="当前咨询上下文">
+                      <span><b>省份</b><em id="contextProvince">未设置</em></span>
+                      <span><b>选科</b><em id="contextSubjects">未设置</em></span>
+                      <span><b>分数</b><em id="contextScore">未设置</em></span>
+                      <span><b>位次</b><em id="contextRank">未设置</em></span>
+                      <span><b>专业</b><em id="contextMajor">未设置</em></span>
+                      <span><b>地域</b><em id="contextRegion">未设置</em></span>
+                      <span><b>预算</b><em id="contextBudget">未设置</em></span>
+                    </div>
+                  </div>
+                </div>
+                <div id="conversation" class="conversation">
+                  <div class="assistant-message">
+                    <strong>志愿顾问</strong>
+                    <p>你可以像跟真人顾问一样直接说情况：省份、选科、分数或位次、想看的专业方向、地域和家庭偏好。信息不够时我会先追问关键项，不会硬给结论。</p>
+                  </div>
+                </div>
+                <div class="composer">
+                  <div class="composer-field">
+                    <textarea id="questionInput" maxlength="300" placeholder="继续追问（Shift+Enter 换行，Enter 发送）"></textarea>
+                    <div class="composer-meta">
+                      <span><i data-lucide="brain-circuit"></i> 自动携带当前档案与最近对话</span>
+                      <span class="char-count">0/300</span>
+                    </div>
+                  </div>
+                  <button id="clearChatBtn" class="secondary-button" type="button">清空记录</button>
+                  <button id="sendQuestionBtn" class="primary-button" type="button"><i data-lucide="send"></i> 发送</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="recommendTab" class="tab-panel">
+            <div class="tab-note">
+              <strong>下方推荐列表会同步更新</strong>
+              <p>先看匹配参考，再补冲刺和保底；所有结果都要回到考试院和院校招生网复核。</p>
+            </div>
+          </section>
+
+          <section id="reportTab" class="tab-panel">
+            <div id="reportDeliveryBanner" class="report-delivery-banner neutral" role="status" aria-live="polite">
+              <div class="report-delivery-icon"><i data-lucide="file-check-2"></i></div>
+              <div>
+                <strong id="reportDeliveryTitle">尚未生成报告</strong>
+                <span id="reportDeliveryDetail">生成后可导出 PDF；未通过审核的版本会自动标注为“核验草稿”。</span>
+              </div>
+            </div>
+            <div class="report-tier-grid" aria-label="报告产品档位">
+              <label class="report-tier-card selected">
+                <input type="radio" name="reportTier" value="basic" checked>
+                <span class="tier-kicker">基础版</span>
+                <strong>39–99 元</strong>
+                <p>7 项核心风险、A/B/C 档、最坏情况和家长核验清单。</p>
+              </label>
+              <label class="report-tier-card premium">
+                <input type="radio" name="reportTier" value="deep">
+                <span class="tier-kicker">深度版</span>
+                <strong>199–399 元</strong>
+                <p>包含基础版，再加宿舍、转专业、就业、薪资与体制内路径深度核验。</p>
+              </label>
+            </div>
+            <p id="reportTierHint" class="report-tier-hint">当前生成基础版；只使用可复核的本地数据和已展示来源。</p>
+            <div class="report-toolbar">
+              <button id="collectEvidenceBtn" class="secondary-button" type="button" hidden>核验10个重点候选</button>
+              <button id="buildReportBtn" class="primary-button" type="button">生成当前档位报告</button>
+              <button id="copyReportBtn" class="secondary-button" type="button" disabled>复制报告</button>
+              <button id="printReportBtn" class="secondary-button" type="button" disabled><i data-lucide="file-down"></i> 预览 / 导出 PDF</button>
+            </div>
+            <pre id="reportOutput" class="report-output">报告会显示在这里。</pre>
+          </section>
+
+          <section id="sourcesTab" class="tab-panel">
+            <div id="sourceList" class="source-list">
+              <div class="source-item">
+                <strong>数据来源与可信化</strong>
+                <p>录取概率来自本地历史录取库；年份、来源类型、可信等级和更新时间会在生成推荐后补齐。</p>
+              </div>
+              <div class="source-item">
+                <strong>联网核验边界</strong>
+                <p>宿舍与校内设施直接读取本地数据库；招生计划、招生章程、评价和周边企业等最新信息仍需联网检索并展示来源链接。</p>
+              </div>
+              <div class="source-item">
+                <strong>最终复核口径</strong>
+                <p>所有结论都要回到省教育考试院、院校招生网和当年招生章程确认，不把历史数据当录取承诺。</p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+      </section>
+
+      <aside class="risk-pane">
+        <section class="tool-panel risk-tool">
+          <div class="panel-head">
+            <div>
+              <h2>风险看板</h2>
+              <p id="riskUpdatedAt">等待档案输入</p>
+            </div>
+          </div>
+          <div id="riskBoard" class="risk-board">
+            <article class="risk-card medium">
+              <strong>专业热度</strong>
+              <span>待评估</span>
+              <p>输入目标专业后显示风险。</p>
+            </article>
+            <article class="risk-card medium">
+              <strong>城市选择</strong>
+              <span>待评估</span>
+              <p>补充地域偏好后判断。</p>
+            </article>
+            <article class="risk-card low">
+              <strong>批次策略</strong>
+              <span>待查询</span>
+              <p>查询本地数据后更新。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="tool-panel next-tool">
+          <div class="panel-head">
+            <div>
+              <h2>下一步行动</h2>
+              <p>别一次做完，按优先级推进</p>
+            </div>
+          </div>
+          <ol id="nextActionList" class="next-actions">
+            <li class="done">完善省份、选科、分数和位次</li>
+            <li>生成详细冲稳保方案</li>
+            <li>导出报告给家长复核</li>
+            <li>关注官方招生章程和计划</li>
+          </ol>
+        </section>
+
+        <section class="tool-panel secondary-tool">
+          <div class="panel-head">
+            <div>
+              <h2>辅助核验分类</h2>
+              <p>次要信息收起，需要时再展开</p>
+            </div>
+          </div>
+          <details class="secondary-detail adi-tool" open>
+            <summary>专业趋势与路径适配评分</summary>
+            <div id="adiPanel" class="insight-body">输入目标专业后显示。</div>
+          </details>
+          <details class="secondary-detail policy-tool">
+            <summary>政策约束</summary>
+            <div id="policyPanel" class="insight-body">选择省份后显示。</div>
+          </details>
+          <details class="secondary-detail campus-panel">
+            <summary>院校来源核验</summary>
+            <div id="campusInsight" class="campus-insight">
+              <p class="muted-copy">系统不会自动批量核验全部候选。需要复核哪所学校，就在推荐列表点击该行“官网”或“核验”；宿舍与校内设施会直接读取本地数据库，联网只搜索官方招生计划、招生章程、校区位置、院校评价、就业质量和周边企业线索。录取概率仍以本地历史数据为主。</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-report-panel">
+          <div>
+            <span>报告就绪度</span>
+            <strong id="quickReportReadiness">0%</strong>
+          </div>
+          <div class="quick-report-progress" aria-hidden="true"><span id="quickReportProgressBar"></span></div>
+          <p>档案、推荐、政策和证据越完整，正式报告越可靠。</p>
+          <button id="quickReportBtn" class="primary-button" type="button"><i data-lucide="file-down"></i> 进入正式 PDF 报告</button>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <dialog id="allCandidatesDialog" class="all-candidates-dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="allCandidatesTitle">当前分档全部候选</h2>
+          <p id="allCandidatesSummary" class="dialog-note">按当前排序方式展示，不改变主表分档。</p>
+        </div>
+        <button id="closeAllCandidatesBtn" class="icon-button" value="cancel" type="submit">关闭</button>
+      </div>
+      <div class="all-candidates-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th><th>院校</th><th>专业</th><th>历史位次</th>
+              <th>录取概率</th><th>专业关系</th><th>证据完整度</th><th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="allCandidatesRows"></tbody>
+        </table>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reportPdfDialog" class="report-pdf-dialog">
+    <div class="report-pdf-shell">
+      <div class="dialog-head report-pdf-head">
+        <div>
+          <h2 id="reportPdfTitle">PDF 预览</h2>
+          <p id="reportPdfStatus" class="dialog-note">确认内容后下载 PDF，不会再弹出系统打印面板。</p>
+        </div>
+        <div class="button-row">
+          <button id="downloadReportPdfBtn" class="primary-button" type="button"><i data-lucide="download"></i> 下载 PDF</button>
+          <button id="closeReportPdfBtn" class="secondary-button" type="button">关闭</button>
+        </div>
+      </div>
+      <div class="report-pdf-preview-wrap">
+        <iframe id="reportPdfPreviewFrame" title="志愿报告 PDF 预览"></iframe>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2>云端 API 设置</h2>
+        <button id="closeSettingsBtn" class="icon-button" value="cancel" type="submit" title="关闭">关闭</button>
+      </div>
+      <p class="dialog-note">主分析模型和联网模型完全独立。例如主模型可继续使用 DeepSeek，政策、专业趋势和院校来源检索单独使用千问联网 API。Key 只保存在当前浏览器。</p>
+      <section class="settings-section">
+        <div class="settings-section-head">
+          <h3>主分析模型 API</h3>
+          <span>咨询、推荐与报告</span>
+        </div>
+        <label><span class="field-label">模型服务商 <span class="required">*</span></span>
+          <select id="apiProviderInput">
+            <option value="packy">PackyCode / PackyAPI</option>
+            <option value="qwen">通义千问（阿里云百炼）</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="doubao">豆包（火山方舟）</option>
+            <option value="mimo">小米 MiMo</option>
+            <option value="custom">其他 OpenAI 兼容服务</option>
+          </select>
+        </label>
+        <div id="providerPresetInfo" class="api-preset" aria-live="polite">
+          <div>
+            <strong id="providerPresetName">PackyCode / PackyAPI</strong>
+            <span id="providerPresetTag">中转网关</span>
+          </div>
+          <p id="providerPresetNote">使用中转站后台显示的 API Key 和模型 ID。</p>
+          <a id="providerPresetLink" href="https://www.packyapi.com/register?aff=BROi" target="_blank" rel="noopener noreferrer">https://www.packyapi.com/register?aff=BROi</a>
+          <code id="providerPresetBase">接口地址： https://www.packyapi.com/v1</code>
+        </div>
+	      <label><span class="field-label">Base URL <span class="required">*</span></span>
+	        <input id="apiBaseInput" value="https://www.packyapi.com/v1" placeholder="https://www.packyapi.com/v1">
+	      </label>
+	      <label><span class="field-label">API Key</span>
+	        <input id="apiKeyInput" type="password" placeholder="sk-...">
+	      </label>
+	      <label><span class="field-label">Model <span class="required">*</span></span>
+	        <input id="modelInput" placeholder="复制服务商后台显示的模型名 / Model ID">
+	        <small id="modelFieldHelp" class="field-help">必须使用当前账号实际可用的模型名 / Model ID；豆包也可填火山方舟控制台显示的推理接入点 ID。</small>
+	      </label>
+      </section>
+      <section class="settings-section web-model-section">
+        <div class="settings-section-head">
+          <h3>联网模型 API</h3>
+          <span>政策、趋势与院校来源</span>
+        </div>
+        <p class="field-help">千问会自动开启强制联网和来源返回。自定义服务必须支持 OpenAI 兼容的 <code>enable_search</code> 及来源列表。</p>
+        <label><span class="field-label">联网服务商 <span class="required">*</span></span>
+          <select id="webApiProviderInput">
+            <option value="qwen">通义千问（阿里云百炼）</option>
+            <option value="custom">其他支持联网的 OpenAI 兼容服务</option>
+          </select>
+        </label>
+        <label><span class="field-label">联网 Base URL <span class="required">*</span></span>
+          <input id="webApiBaseInput" value="https://dashscope.aliyuncs.com/compatible-mode/v1" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+        </label>
+        <label><span class="field-label">联网 API Key</span>
+          <input id="webApiKeyInput" type="password" placeholder="sk-...">
+        </label>
+        <label><span class="field-label">联网 Model <span class="required">*</span></span>
+          <input id="webModelInput" value="qwen-plus" placeholder="qwen-plus">
+        </label>
+      </section>
+      <label><span class="field-label">Tavily Key（可选备用检索）</span>
+        <input id="tavilyInput" type="password" placeholder="tvly-...">
+        <small class="field-help">已配置联网模型时可以不填；联网模型未返回来源时，系统会自动尝试 Tavily。</small>
+      </label>
+      <div class="button-row">
+        <button id="saveSettingsBtn" class="primary-button" type="button">保存并测试</button>
+        <button class="secondary-button" value="cancel" type="submit">取消</button>
+      </div>
+      <div id="settingsStatus" class="settings-status"></div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

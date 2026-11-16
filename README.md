@@ -12,6 +12,15 @@
 - 报告交付：基础版与深度版差异化报告，应用内预览并下载真实 PDF。
 - 模型配置：支持千问、DeepSeek、豆包、小米 MiMo 及其他 OpenAI 兼容 API；主分析模型和联网模型可独立配置。
 
+## 源码入口
+
+- [服务端](server.py) 和 [推荐决策引擎](decision_engine.py)
+- [咨询模块](advisor_modules.py) 和 [PDF 生成](pdf_export.py)
+- [前端](static)、[导入示例](import_chongqing_2025_context.py) 和 [测试](tests)
+- [使用说明](先看我-用户使用说明.md) 和 [数据来源](DATA-SOURCES.md)
+
+仓库文件树包含后续的重庆本地数据导入与核验代码。历史发布包对应 v1.0.0。源码目录仅提供程序和文档，数据库请使用有权使用的数据，或参考下方历史发布包。
+
 ## 下载完整运行版
 
 完整本地数据库约 1.64GB，超过 GitHub 普通文件限制。请在仓库右侧 **Releases** 下载：
@@ -40,7 +49,7 @@ python -m unittest discover -s tests -v
 
 - 历史录取数据只用于往年参考，不能作为录取承诺。
 - 最终填报必须以省教育考试院、院校招生网、当年招生章程和正式招生计划为准。
-- 数据来源与许可证说明见源码包中的 `licenses/SOURCES.md` 和 `说明文档/数据来源说明.md`。
+- 数据来源与许可证说明见 [licenses/SOURCES.md](licenses/SOURCES.md) 和 [数据来源说明](说明文档/数据来源说明.md)。
 - 压缩包与源码均不包含 API Key、浏览器配置或用户个人信息。
 
 ## 许可证与署名
